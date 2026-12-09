@@ -1,0 +1,1 @@
+{"batch":"split","workers":[{"worker":"a","grad":[33554432,1,2]},{"worker":"b","grad":[-33554432,33554432,3]},{"worker":"c","grad":[1,-33554432,4]}]}

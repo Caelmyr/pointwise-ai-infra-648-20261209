@@ -1,0 +1,3 @@
+{"batch":"actual","worker":"c","grad":[1,1,4]}
+{"batch":"actual","worker":"b","grad":[-33554432,-33554432,3]}
+{"batch":"actual","worker":"a","grad":[33554432,33554432,2]}

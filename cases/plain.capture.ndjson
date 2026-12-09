@@ -1,0 +1,1 @@
+{"batch":"plain","workers":[{"worker":"a","grad":[2,2,2]},{"worker":"b","grad":[3,3,3]},{"worker":"c","grad":[4,4,4]}]}
