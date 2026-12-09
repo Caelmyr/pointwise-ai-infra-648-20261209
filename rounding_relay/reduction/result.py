@@ -32,3 +32,30 @@ def read(topology, cold, direction):
     if tuple(cold) != topology.reference():
         raise Invalid('reference_mismatch')
     return Reduction(direction, tuple(cold), topology.evaluate(direction))
+
+
+def select_reading(topology, cold):
+    """Audit the exact totals and choose the one device tree for the round.
+
+    The station keeps one direction for every group in a round.  The
+    incumbent tree is ``left`` (the station's fixed fold).  Both legal
+    device results are measured so the round can adopt the more complete
+    reconciliation: when the alternative tree reconciles every lane the
+    incumbent reconciles and at least one additional lane, the alternative
+    is used.  When the two reconciled lane sets conflict (each tree saves
+    lanes the other loses), either result is legal and the incumbent keeps
+    the round deterministic.  Only the chosen :class:`Reduction` is adopted;
+    its :meth:`Reduction.matches` lanes are exactly the groups that may
+    step against the exact audit.
+    """
+    exact = topology.reference()
+    if tuple(cold) != exact:
+        raise Invalid('reference_mismatch')
+    expected = tuple(cold)
+    left = Reduction(Direction.LEFT, expected, topology.evaluate(Direction.LEFT))
+    right = Reduction(Direction.RIGHT, expected, topology.evaluate(Direction.RIGHT))
+    left_lanes = set(left.matches())
+    right_lanes = set(right.matches())
+    if left_lanes < right_lanes:
+        return right
+    return left

@@ -6,7 +6,7 @@ import sys
 from .errors import Invalid
 from .intake import Controller, receive
 from .optimizer import Checkpoint, Optimizer
-from .reduction import Direction, Topology, read
+from .reduction import Topology, select_reading
 from .wire import lines, parse, send
 
 
@@ -16,8 +16,11 @@ def receipt(batch, measured, applied, optimizer):
 
 
 def dense_step(optimizer, batch):
-    measured = read(Topology(batch.vectors), batch.order.cold, Direction.LEFT)
-    applied = optimizer.take(measured.observed)
+    # One device tree is chosen for the whole round from the vectors that
+    # actually arrived.  Only lanes whose device readout equals the exact
+    # audit total may step; every other group keeps its checkpoint values.
+    measured = select_reading(Topology(batch.vectors), batch.order.cold)
+    applied = optimizer.take_selected(measured.cold, measured.matches())
     return receipt(batch, measured, applied, optimizer)
 
 

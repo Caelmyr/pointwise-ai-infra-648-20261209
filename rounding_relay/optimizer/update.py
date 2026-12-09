@@ -54,6 +54,33 @@ class Optimizer:
         after = Checkpoint(tuple(weights), tuple(momentum))
         return PendingStep(before, after)
 
+    def _plan_selected(self, gradient, indices):
+        """Build the next checkpoint updating only ``indices``.
+
+        Every other group is copied verbatim from the current checkpoint, so
+        a group the reduction could not reconcile keeps both its weight and
+        momentum.  All transitions are evaluated before the checkpoint is
+        published, so an overflow in any selected group leaves the live
+        checkpoint untouched.
+        """
+        before = self.current
+        if len(gradient) != self.width:
+            raise Invalid('step_width')
+        selected = tuple(indices)
+        if any(type(index) is not int or not 0 <= index < self.width for index in selected):
+            raise Invalid('step_group')
+        if len(set(selected)) != len(selected):
+            raise Invalid('step_indices')
+        weights = list(before.weights)
+        momentum = list(before.momentum)
+        for index in selected:
+            next_w, next_m = transition(before.weights[index], before.momentum[index],
+                                         gradient[index])
+            weights[index] = next_w
+            momentum[index] = next_m
+        after = Checkpoint(tuple(weights), tuple(momentum))
+        return PendingStep(before, after), selected
+
     def _commit(self, step):
         if not isinstance(step, PendingStep):
             raise Invalid('step_checkpoint')
@@ -65,3 +92,8 @@ class Optimizer:
         step = self._plan(gradient)
         self._commit(step)
         return tuple(range(self.width))
+
+    def take_selected(self, gradient, indices):
+        step, selected = self._plan_selected(gradient, indices)
+        self._commit(step)
+        return selected
